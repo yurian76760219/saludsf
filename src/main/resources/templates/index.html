@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>SaludSF – Sistema de Gestión de Citas</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="/assets/css/styles.css" />
+</head>
+
+<body>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- LOGIN -->
+<section class="login-page active" id="loginPage">
+    <div class="login-bg-pattern"></div>
+
+    <div class="login-card">
+        <div class="login-logo">
+            <div class="logo-icon">🏥</div>
+            <div class="logo-text">
+                <h1>SaludSF</h1>
+                <p>Puesto de Salud San Francisco · Huancayo</p>
+            </div>
+        </div>
+
+        <p class="login-subtitle">
+            Sistema de Gestión de Turnos y Citas Médicas — HU-07
+        </p>
+
+        <div class="form-group">
+            <label>Selecciona tu rol</label>
+
+            <div class="role-selector">
+                <div class="role-btn active" onclick="selectRole(this,'admin')" data-role="admin">
+                    <span>🛡️</span>
+                    Administrador
+                </div>
+
+                <div class="role-btn" onclick="selectRole(this,'staff')" data-role="staff">
+                    <span>📋</span>
+                    Administrativo
+                </div>
+
+                <div class="role-btn" onclick="selectRole(this,'doctor')" data-role="doctor">
+                    <span>👨‍⚕️</span>
+                    Médico
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Usuario</label>
+            <input
+                    type="text"
+                    class="form-control"
+                    id="loginUser"
+                    placeholder="Ej: admin@saludsf.pe"
+                    value="admin@saludsf.pe"
+            />
+        </div>
+
+        <div class="form-group">
+            <label>Contraseña</label>
+            <input
+                    type="password"
+                    class="form-control"
+                    id="loginPass"
+                    placeholder="••••••••"
+                    value="123456"
+            />
+        </div>
+
+        <button class="btn-primary" onclick="doLogin()">
+            Ingresar al sistema →
+        </button>
+
+        <p class="login-hint">
+            Demo: use cualquier contraseña de 6+ caracteres.
+            Rol activo: <b id="hintRole">Administrador</b>
+        </p>
+    </div>
+</section>
+
+<!-- APP PRINCIPAL -->
+<section class="app" id="appMain">
+
+    <!-- TOPBAR -->
+    <nav class="topbar">
+        <div class="topbar-left">
+            <div class="top-logo">🏥</div>
+            <div class="top-logo-text">
+                <h2>SaludSF</h2>
+                <p>Puesto de Salud San Francisco</p>
+            </div>
+        </div>
+
+        <div class="topbar-right">
+            <div class="user-badge">
+                <div class="user-avatar" id="userInitial">A</div>
+                <span id="userName">Admin</span>
+            </div>
+
+            <button class="btn-logout" onclick="doLogout()">⎋ Salir</button>
+        </div>
+    </nav>
+
+    <div class="app-body">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="nav-section">Principal</div>
+
+            <div class="nav-item active" onclick="showPage('dashboard',this)">
+                <span class="nav-icon">📊</span>
+                Dashboard
+            </div>
+
+            <div class="nav-section">Gestión</div>
+
+            <div class="nav-item" onclick="showPage('pacientes',this)">
+                <span class="nav-icon">👥</span>
+                Pacientes (HU-01)
+            </div>
+
+            <div class="nav-item" onclick="showPage('citas',this)">
+                <span class="nav-icon">📅</span>
+                Citas y Turnos (HU-02)
+            </div>
+
+            <div class="nav-item" onclick="showPage('notificaciones',this)">
+                <span class="nav-icon">🔔</span>
+                Notificaciones (HU-03)
+            </div>
+
+            <div class="nav-section">Médico</div>
+
+            <div class="nav-item" onclick="showPage('disponibilidad',this)">
+                <span class="nav-icon">🗓️</span>
+                Disponibilidad (HU-04)
+            </div>
+
+            <div class="nav-item" onclick="showPage('historial',this)">
+                <span class="nav-icon">📋</span>
+                Historial Clínico (HU-05)
+            </div>
+
+            <div class="nav-item" onclick="showPage('panel',this)">
+                <span class="nav-icon">🩺</span>
+                Panel Médico (HU-06)
+            </div>
+
+            <div class="nav-section">Sistema</div>
+
+            <div class="nav-item" onclick="showPage('usuarios',this)">
+                <span class="nav-icon">🔑</span>
+                Usuarios y Roles (HU-07)
+            </div>
+
+            <div class="nav-item" onclick="showPage('reportes',this)">
+                <span class="nav-icon">📈</span>
+                Reportes (HU-08)
+            </div>
+        </aside>
+
+        <!-- CONTENIDO -->
+        <main class="main-content">
+
+            <!-- DASHBOARD -->
+            <section class="page active" id="page-dashboard">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>Dashboard</span></p>
+                    <h2>Panel Principal</h2>
+                    <p>Resumen del día — <span id="todayDate"></span></p>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card teal">
+                        <div class="stat-number">47</div>
+                        <div class="stat-label">Pacientes Registrados</div>
+                        <div class="stat-icon">👥</div>
+                    </div>
+
+                    <div class="stat-card success">
+                        <div class="stat-number">12</div>
+                        <div class="stat-label">Citas de Hoy</div>
+                        <div class="stat-icon">📅</div>
+                    </div>
+
+                    <div class="stat-card gold">
+                        <div class="stat-number">3</div>
+                        <div class="stat-label">En espera ahora</div>
+                        <div class="stat-icon">⏳</div>
+                    </div>
+
+                    <div class="stat-card danger">
+                        <div class="stat-number">2</div>
+                        <div class="stat-label">No asistieron</div>
+                        <div class="stat-icon">❌</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Atenciones últimos 7 días</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-area" id="dashChart"></div>
+                            <div class="bar-labels" id="barLabels"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Próximas Citas Hoy</span>
+                            <button class="btn btn-teal btn-sm" onclick="showPage('citas',null)">
+                                Ver todo
+                            </button>
+                        </div>
+                        <div class="card-body small-padding">
+                            <div id="dashCitas"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Actividad Reciente</span>
+                    </div>
+                    <div class="card-body">
+                        <div id="actividadReciente"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PACIENTES -->
+            <section class="page" id="page-pacientes">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-01</span> — Registro de Pacientes</p>
+                    <h2>Gestión de Pacientes</h2>
+                    <p>Registra, busca y administra los datos de los pacientes</p>
+                </div>
+
+                <div id="alertPaciente"></div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">➕ Nuevo Paciente</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="form-row form-row-3">
+                            <div>
+                                <label class="field-label">Nombres *</label>
+                                <input class="field-input" id="p_nombre" placeholder="Ej: María Elena" />
+                            </div>
+
+                            <div>
+                                <label class="field-label">Apellidos *</label>
+                                <input class="field-input" id="p_apellido" placeholder="Ej: García López" />
+                            </div>
+
+                            <div>
+                                <label class="field-label">DNI *</label>
+                                <input class="field-input" id="p_dni" placeholder="8 dígitos" maxlength="8" />
+                            </div>
+                        </div>
+
+                        <div class="form-row form-row-3">
+                            <div>
+                                <label class="field-label">Fecha de Nacimiento</label>
+                                <input class="field-input" id="p_fecha" type="date" />
+                            </div>
+
+                            <div>
+                                <label class="field-label">Sexo</label>
+                                <select class="field-input" id="p_sexo">
+                                    <option value="">Seleccionar</option>
+                                    <option>Masculino</option>
+                                    <option>Femenino</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="field-label">Teléfono *</label>
+                                <input class="field-input" id="p_tel" placeholder="9XXXXXXXX" />
+                            </div>
+                        </div>
+
+                        <div class="form-row form-row-2">
+                            <div>
+                                <label class="field-label">Dirección</label>
+                                <input class="field-input" id="p_dir" placeholder="Jr. Los Andes 123" />
+                            </div>
+
+                            <div>
+                                <label class="field-label">Email</label>
+                                <input class="field-input" id="p_email" type="email" placeholder="paciente@email.com" />
+                            </div>
+                        </div>
+
+                        <button class="btn btn-teal" onclick="registrarPaciente()">
+                            💾 Registrar Paciente
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Lista de Pacientes</span>
+                        <input
+                                class="field-input input-search"
+                                id="buscarPaciente"
+                                placeholder="🔍 Buscar por DNI o nombre..."
+                                oninput="filtrarPacientes()"
+                        />
+                    </div>
+
+                    <div class="card-body no-padding">
+                        <div class="table-wrap">
+                            <table id="tablaPacientes">
+                                <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Nombre Completo</th>
+                                    <th>DNI</th>
+                                    <th>Teléfono</th>
+                                    <th>Sexo</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody id="tbodyPacientes"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CITAS -->
+            <section class="page" id="page-citas">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-02</span> — Gestión de Citas y Turnos</p>
+                    <h2>Citas y Turnos Médicos</h2>
+                    <p>Asigna, reagenda o cancela citas con control de disponibilidad</p>
+                </div>
+
+                <div id="alertCita"></div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📝 Nueva Cita</span>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="form-block">
+                                <label class="field-label">Paciente *</label>
+                                <select class="field-input" id="c_paciente">
+                                    <option value="">Seleccionar paciente...</option>
+                                </select>
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Médico *</label>
+                                <select class="field-input" id="c_medico" onchange="actualizarEspecialidad()">
+                                    <option value="">Seleccionar médico...</option>
+                                    <option value="Dr. Carlos Ramos">Dr. Carlos Ramos</option>
+                                    <option value="Dra. Ana Huanca">Dra. Ana Huanca</option>
+                                    <option value="Dr. Luis Quispe">Dr. Luis Quispe</option>
+                                </select>
+                            </div>
+
+                            <div class="form-row form-row-2">
+                                <div>
+                                    <label class="field-label">Especialidad</label>
+                                    <input class="field-input" id="c_esp" readonly placeholder="Auto" />
+                                </div>
+
+                                <div>
+                                    <label class="field-label">Fecha *</label>
+                                    <input class="field-input" id="c_fecha" type="date" />
+                                </div>
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Hora *</label>
+                                <select class="field-input" id="c_hora">
+                                    <option>08:00</option>
+                                    <option>08:30</option>
+                                    <option>09:00</option>
+                                    <option>09:30</option>
+                                    <option>10:00</option>
+                                    <option>10:30</option>
+                                    <option>11:00</option>
+                                    <option>11:30</option>
+                                    <option>14:00</option>
+                                    <option>14:30</option>
+                                    <option>15:00</option>
+                                    <option>15:30</option>
+                                </select>
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Motivo</label>
+                                <textarea class="field-input" id="c_motivo" rows="2" placeholder="Descripción del motivo de consulta..."></textarea>
+                            </div>
+
+                            <button class="btn btn-teal" onclick="registrarCita()">
+                                📅 Asignar Cita
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📆 Comprobante</span>
+                        </div>
+
+                        <div class="card-body" id="comprobante" style="display:none">
+                            <div class="ticket-box">
+                                <div class="ticket-icon">✅</div>
+                                <h3>Cita Confirmada</h3>
+                                <div class="qr-box"></div>
+                                <div id="comprobanteData"></div>
+                            </div>
+                        </div>
+
+                        <div id="comprobanteVacio" class="card-body empty-box">
+                            <div class="empty-icon">📋</div>
+                            <p>El comprobante aparecerá aquí al asignar una cita</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Todas las Citas</span>
+
+                        <select class="field-input select-small" id="filtroEstadoCita" onchange="filtrarCitas()">
+                            <option value="">Todos</option>
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="Confirmada">Confirmada</option>
+                            <option value="Cancelada">Cancelada</option>
+                        </select>
+                    </div>
+
+                    <div class="card-body no-padding">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Paciente</th>
+                                    <th>Médico</th>
+                                    <th>Fecha/Hora</th>
+                                    <th>Especialidad</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody id="tablaCitas"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- NOTIFICACIONES -->
+            <section class="page" id="page-notificaciones">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-03</span> — Notificaciones Automáticas</p>
+                    <h2>Notificaciones al Paciente</h2>
+                    <p>Gestión de recordatorios automáticos por SMS/WhatsApp</p>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card teal">
+                        <div class="stat-number" id="notifEnviadas">8</div>
+                        <div class="stat-label">Enviadas hoy</div>
+                        <div class="stat-icon">📨</div>
+                    </div>
+
+                    <div class="stat-card success">
+                        <div class="stat-number" id="notifConfirmadas">5</div>
+                        <div class="stat-label">Confirmadas</div>
+                        <div class="stat-icon">✅</div>
+                    </div>
+
+                    <div class="stat-card danger">
+                        <div class="stat-number" id="notifCanceladas">1</div>
+                        <div class="stat-label">Canceladas vía notificación</div>
+                        <div class="stat-icon">❌</div>
+                    </div>
+
+                    <div class="stat-card gold">
+                        <div class="stat-number" id="notifPendientes">2</div>
+                        <div class="stat-label">Sin respuesta</div>
+                        <div class="stat-icon">⏳</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">📲 Enviar Notificación Manual</span>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="form-block">
+                                <label class="field-label">Paciente</label>
+                                <select class="field-input" id="n_paciente"></select>
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Tipo de mensaje</label>
+                                <select class="field-input" id="n_tipo">
+                                    <option value="recordatorio">Recordatorio 24h antes</option>
+                                    <option value="confirmacion">Solicitar Confirmación</option>
+                                    <option value="cancelacion">Aviso de Cancelación</option>
+                                    <option value="reagendamiento">Cita Reagendada</option>
+                                </select>
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Canal</label>
+
+                                <div class="checkbox-grid">
+                                    <label class="check-card">
+                                        <input type="checkbox" id="n_whatsapp" checked />
+                                        📱 WhatsApp
+                                    </label>
+
+                                    <label class="check-card">
+                                        <input type="checkbox" id="n_sms" />
+                                        💬 SMS
+                                    </label>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-teal" onclick="enviarNotificacion()">
+                                📤 Enviar Notificación
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">⚙️ Configuración Automática</span>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="config-box">
+                                <span>Recordatorio 24h automático</span>
+                                <input type="checkbox" id="auto24" checked onchange="toggleConfig(this,'24h')" />
+                            </div>
+
+                            <div class="config-box">
+                                <span>Liberación al cancelar</span>
+                                <input type="checkbox" id="autoLib" checked />
+                            </div>
+
+                            <div class="template-box">
+                                <b>📋 Plantilla activa:</b><br />
+                                <i>
+                                    "Recordatorio: Tiene cita el [FECHA] a las [HORA] con [MÉDICO].
+                                    Responda SI para confirmar o NO para cancelar."
+                                </i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Historial de Notificaciones</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="notif-list" id="listNotifs"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DISPONIBILIDAD -->
+            <section class="page" id="page-disponibilidad">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-04</span> — Control de Disponibilidad Médica</p>
+                    <h2>Disponibilidad Médica</h2>
+                    <p>Configura horarios de atención por médico y especialidad</p>
+                </div>
+
+                <!-- PANEL SEMANAL DE DISPONIBILIDAD -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Panel Semanal de Disponibilidad</span>
+
+                        <select class="field-input select-medium" id="d_medico" onchange="renderSchedule()">
+                            <option value="Dr. Carlos Ramos">Dr. Carlos Ramos — Med. General</option>
+                            <option value="Dra. Ana Huanca">Dra. Ana Huanca — Pediatría</option>
+                            <option value="Dr. Luis Quispe">Dr. Luis Quispe — Odontología</option>
+                        </select>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="schedule-grid" id="scheduleGrid"></div>
+
+                        <div class="legend">
+                            <span>🟢 Disponible</span>
+                            <span>🔴 Ocupado</span>
+                            <span>⬜ Bloqueado</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONFIGURAR HORARIO -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">⚙️ Configurar Horario</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="form-row form-row-3">
+                            <div>
+                                <label class="field-label">Médico</label>
+                                <select class="field-input" id="h_medico">
+                                    <option>Dr. Carlos Ramos</option>
+                                    <option>Dra. Ana Huanca</option>
+                                    <option>Dr. Luis Quispe</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="field-label">Día</label>
+                                <select class="field-input" id="h_dia">
+                                    <option>Lunes</option>
+                                    <option>Martes</option>
+                                    <option>Miércoles</option>
+                                    <option>Jueves</option>
+                                    <option>Viernes</option>
+                                    <option>Sábado</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="field-label">Turno</label>
+                                <select class="field-input" id="h_turno">
+                                    <option value="manana">Mañana (8:00–12:00)</option>
+                                    <option value="tarde">Tarde (14:00–18:00)</option>
+                                    <option value="completo">Completo</option>
+                                    <option value="ausente">Ausente / Bloqueado</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="button-row">
+                            <button class="btn btn-teal" onclick="guardarHorario()">
+                                💾 Guardar Cambio
+                            </button>
+
+                            <button class="btn btn-outline" onclick="showToast('Cambios revertidos','info')">
+                                ↩ Revertir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- REGISTRAR NUEVO MÉDICO DESPLEGABLE -->
+                <details class="card medico-card medico-accordion">
+                    <summary class="medico-summary">
+                        <div>
+                            <span class="card-title">👨‍⚕️ Registrar Nuevo Médico</span>
+                            <p>Haz clic para agregar un nuevo médico al sistema</p>
+                        </div>
+
+                        <span class="accordion-icon">⌄</span>
+                    </summary>
+
+                    <div class="card-body">
+                        <form id="formNuevoMedico" class="medico-form">
+
+                            <div class="form-row form-row-2">
+                                <div>
+                                    <label class="field-label" for="medicoNombre">Nombres y Apellidos *</label>
+                                    <input class="field-input" type="text" id="medicoNombre" placeholder="Ej: Dr. Juan Pérez" required />
+                                </div>
+
+                                <div>
+                                    <label class="field-label" for="medicoDni">DNI *</label>
+                                    <input class="field-input" type="text" id="medicoDni" placeholder="Ej: 78542136" maxlength="8" required />
+                                </div>
+                            </div>
+
+                            <div class="form-row form-row-2">
+                                <div>
+                                    <label class="field-label" for="medicoCmp">CMP / Código Médico *</label>
+                                    <input class="field-input" type="text" id="medicoCmp" placeholder="Ej: CMP-45879" required />
+                                </div>
+
+                                <div>
+                                    <label class="field-label" for="medicoEspecialidad">Especialidad *</label>
+                                    <select class="field-input" id="medicoEspecialidad" required>
+                                        <option value="">Seleccione especialidad</option>
+                                        <option value="Medicina General">Medicina General</option>
+                                        <option value="Pediatría">Pediatría</option>
+                                        <option value="Obstetricia">Obstetricia</option>
+                                        <option value="Odontología">Odontología</option>
+                                        <option value="Enfermería">Enfermería</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row form-row-3">
+                                <div>
+                                    <label class="field-label" for="medicoTelefono">Teléfono</label>
+                                    <input class="field-input" type="tel" id="medicoTelefono" placeholder="Ej: 987654321" />
+                                </div>
+
+                                <div>
+                                    <label class="field-label" for="medicoCorreo">Correo</label>
+                                    <input class="field-input" type="email" id="medicoCorreo" placeholder="Ej: medico@saludsf.pe" />
+                                </div>
+
+                                <div>
+                                    <label class="field-label" for="medicoEstado">Estado</label>
+                                    <select class="field-input" id="medicoEstado">
+                                        <option value="Activo">Activo</option>
+                                        <option value="Inactivo">Inactivo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row form-row-2">
+                                <div>
+                                    <label class="field-label" for="medicoConsultorio">Consultorio</label>
+                                    <input class="field-input" type="text" id="medicoConsultorio" placeholder="Ej: Consultorio 01" />
+                                </div>
+
+                                <div>
+                                    <label class="field-label" for="medicoTurnoInicial">Turno inicial</label>
+                                    <select class="field-input" id="medicoTurnoInicial">
+                                        <option value="">Seleccionar turno</option>
+                                        <option value="manana">Mañana (8:00–12:00)</option>
+                                        <option value="tarde">Tarde (14:00–18:00)</option>
+                                        <option value="completo">Completo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="button-row">
+                                <button type="submit" class="btn btn-teal">
+                                    💾 Registrar Médico
+                                </button>
+
+                                <button type="reset" class="btn btn-outline">
+                                    🧹 Limpiar
+                                </button>
+                            </div>
+
+                        </form>
+                    </div>
+                </details>
+                <!-- VER MÉDICOS REGISTRADOS -->
+                <details class="card medicos-list-card" open>
+                    <summary class="medicos-list-summary">
+                        <div>
+                            <span class="card-title">📋 Médicos Registrados</span>
+                            <p>Visualiza los médicos agregados al sistema</p>
+                        </div>
+
+                        <span class="accordion-icon">⌄</span>
+                    </summary>
+
+                    <div class="card-body">
+                        <div class="table-wrap">
+                            <table class="medicos-table">
+                                <thead>
+                                <tr>
+                                    <th>Nombres y Apellidos</th>
+                                    <th>DNI</th>
+                                    <th>CMP</th>
+                                    <th>Especialidad</th>
+                                    <th>Teléfono</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+
+                                <tbody id="tablaMedicosRegistrados">
+                                <tr>
+                                    <td colspan="7" class="empty-medicos">
+                                        Todavía no hay médicos registrados.
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </details>
+
+            </section>
+            <!-- HISTORIAL -->
+            <section class="page" id="page-historial">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-05</span> — Historial Clínico Básico</p>
+                    <h2>Historial Clínico</h2>
+                    <p>Consulta el historial de atenciones previas del paciente</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🔍 Buscar Paciente</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="form-row form-row-2">
+                            <div>
+                                <label class="field-label">Buscar por DNI o Nombre</label>
+                                <input class="field-input" id="h_buscar" placeholder="Ej: 12345678 o García..." />
+                            </div>
+
+                            <div>
+                                <label class="field-label">Filtrar por diagnóstico</label>
+                                <input class="field-input" id="h_diag" placeholder="Ej: Hipertensión..." />
+                            </div>
+                        </div>
+
+                        <button class="btn btn-teal" onclick="buscarHistorial()">
+                            🔍 Buscar
+                        </button>
+                    </div>
+                </div>
+
+                <div id="historialResult"></div>
+            </section>
+
+            <!-- PANEL MÉDICO -->
+            <section class="page" id="page-panel">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-06</span> — Panel de Atención del Médico</p>
+                    <h2>Panel de Atención</h2>
+                    <p>Agenda del día en tiempo real — Actualización cada 5 min</p>
+                </div>
+
+                <div class="panel-toolbar">
+                    <div class="alert alert-info panel-alert">
+                        🔄 Panel actualizado a las <b id="panelTime"></b> —
+                        Próxima actualización en <b id="countdownTimer">5:00</b>
+                    </div>
+
+                    <select class="field-input select-medium" id="panel_medico">
+                        <option>Dr. Carlos Ramos</option>
+                        <option>Dra. Ana Huanca</option>
+                        <option>Dr. Luis Quispe</option>
+                    </select>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card teal">
+                        <div class="stat-number" id="pTotal">8</div>
+                        <div class="stat-label">Total del día</div>
+                    </div>
+
+                    <div class="stat-card success">
+                        <div class="stat-number" id="pAtendidos">3</div>
+                        <div class="stat-label">Atendidos</div>
+                    </div>
+
+                    <div class="stat-card gold">
+                        <div class="stat-number" id="pEspera">3</div>
+                        <div class="stat-label">En espera</div>
+                    </div>
+
+                    <div class="stat-card danger">
+                        <div class="stat-number" id="pAusentes">1</div>
+                        <div class="stat-label">No asistieron</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Lista de Pacientes de Hoy</span>
+                    </div>
+
+                    <div class="card-body no-padding">
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Hora</th>
+                                    <th>Paciente</th>
+                                    <th>Motivo</th>
+                                    <th>Estado</th>
+                                    <th>Hora Inicio</th>
+                                    <th>Hora Fin</th>
+                                    <th>Acciones</th>
+                                </tr>
+                                </thead>
+                                <tbody id="panelTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- USUARIOS -->
+            <section class="page" id="page-usuarios">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-07</span> — Autenticación y Roles</p>
+                    <h2>Gestión de Usuarios y Roles</h2>
+                    <p>Administra accesos, roles y seguridad del sistema</p>
+                </div>
+
+                <div id="alertUsuario"></div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">➕ Nuevo Usuario</span>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="form-block">
+                                <label class="field-label">Nombre Completo</label>
+                                <input class="field-input" id="u_nombre" placeholder="Nombres y apellidos" />
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Email / Usuario</label>
+                                <input class="field-input" id="u_email" type="email" placeholder="usuario@saludsf.pe" />
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Rol</label>
+                                <select class="field-input" id="u_rol">
+                                    <option value="">Seleccionar rol...</option>
+                                    <option value="Administrador">🛡️ Administrador</option>
+                                    <option value="Personal Administrativo">📋 Personal Administrativo</option>
+                                    <option value="Médico">👨‍⚕️ Médico</option>
+                                </select>
+                            </div>
+
+                            <div class="form-block">
+                                <label class="field-label">Contraseña mínimo 8 caracteres</label>
+                                <input class="field-input" id="u_pass" type="password" placeholder="••••••••" />
+                            </div>
+
+                            <div class="security-note">
+                                🔐 Modo demo: los usuarios se guardan en la tabla usuarios_app.
+                                Para login real se puede usar Supabase Auth.
+                            </div>
+
+                            <button class="btn btn-teal" onclick="crearUsuario()">
+                                👤 Crear Usuario
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🔑 Permisos por Rol</span>
+                        </div>
+
+                        <div class="card-body no-padding">
+                            <table>
+                                <thead>
+                                <tr>
+                                    <th>Módulo</th>
+                                    <th>Admin</th>
+                                    <th>Adm.</th>
+                                    <th>Médico</th>
+                                </tr>
+                                </thead>
+
+                                <tbody>
+                                <tr><td>Dashboard</td><td>✅</td><td>✅</td><td>✅</td></tr>
+                                <tr><td>Pacientes</td><td>✅</td><td>✅</td><td>👁️</td></tr>
+                                <tr><td>Citas</td><td>✅</td><td>✅</td><td>👁️</td></tr>
+                                <tr><td>Disponibilidad</td><td>✅</td><td>✅</td><td>👁️</td></tr>
+                                <tr><td>Historial</td><td>✅</td><td>👁️</td><td>✅</td></tr>
+                                <tr><td>Panel Médico</td><td>✅</td><td>❌</td><td>✅</td></tr>
+                                <tr><td>Usuarios</td><td>✅</td><td>❌</td><td>❌</td></tr>
+                                <tr><td>Reportes</td><td>✅</td><td>❌</td><td>❌</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Usuarios del Sistema</span>
+                    </div>
+
+                    <div class="card-body no-padding">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Email</th>
+                                <th>Rol</th>
+                                <th>Último acceso</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="tablaUsuarios"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- REPORTES -->
+            <section class="page" id="page-reportes">
+                <div class="page-header">
+                    <p class="breadcrumb">📍 <span>HU-08</span> — Reportes de Atención</p>
+                    <h2>Reportes y Analytics</h2>
+                    <p>Indicadores de gestión para el jefe del puesto</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🔍 Filtros de Reporte</span>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="form-row form-row-3">
+                            <div>
+                                <label class="field-label">Fecha Inicio</label>
+                                <input class="field-input" id="r_inicio" type="date" />
+                            </div>
+
+                            <div>
+                                <label class="field-label">Fecha Fin</label>
+                                <input class="field-input" id="r_fin" type="date" />
+                            </div>
+
+                            <div>
+                                <label class="field-label">Médico</label>
+                                <select class="field-input" id="r_medico">
+                                    <option value="">Todos</option>
+                                    <option>Dr. Carlos Ramos</option>
+                                    <option>Dra. Ana Huanca</option>
+                                    <option>Dr. Luis Quispe</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="button-row">
+                            <button class="btn btn-teal" onclick="generarReporte()">
+                                📊 Generar Reporte
+                            </button>
+
+                            <button class="btn btn-outline" onclick="exportarPDF()">
+                                📄 Exportar PDF
+                            </button>
+
+                            <button class="btn btn-outline" onclick="exportarExcel()">
+                                📊 Exportar Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-card teal">
+                        <div class="stat-number" id="r_totalCitas">68</div>
+                        <div class="stat-label">Total Citas</div>
+                        <div class="stat-icon">📅</div>
+                    </div>
+
+                    <div class="stat-card success">
+                        <div class="stat-number" id="r_atendidas">54</div>
+                        <div class="stat-label">Atendidas</div>
+                        <div class="stat-icon">✅</div>
+                    </div>
+
+                    <div class="stat-card danger">
+                        <div class="stat-number" id="r_ausentismo">21%</div>
+                        <div class="stat-label">Ausentismo</div>
+                        <div class="stat-icon">📉</div>
+                    </div>
+
+                    <div class="stat-card gold">
+                        <div class="stat-number" id="r_espera">18 min</div>
+                        <div class="stat-label">Espera prom.</div>
+                        <div class="stat-icon">⏱️</div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Atenciones por Especialidad</span>
+                        </div>
+
+                        <div class="card-body">
+                            <div id="reporteEsp"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Tendencia Mensual</span>
+                        </div>
+
+                        <div class="card-body">
+                            <div class="chart-area" id="reporteChart"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📋 Detalle del Reporte</span>
+                    </div>
+
+                    <div class="card-body no-padding">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Médico</th>
+                                <th>Especialidad</th>
+                                <th>Total Citas</th>
+                                <th>Atendidas</th>
+                                <th>Ausentismo</th>
+                                <th>T. Espera</th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="tablaReporte"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</section>
+
+<!-- MODAL DIAGNÓSTICO -->
+<div class="modal-overlay" id="modalDiag">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">📝 Registrar Diagnóstico</span>
+            <button class="modal-close" onclick="cerrarModal('modalDiag')">×</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="form-block">
+                <label class="field-label">Paciente</label>
+                <input class="field-input" id="diag_paciente" readonly />
+            </div>
+
+            <div class="form-block">
+                <label class="field-label">Diagnóstico CIE-10</label>
+                <input class="field-input" id="diag_cod" placeholder="Ej: J00 — Rinofaringitis aguda" />
+            </div>
+
+            <div class="form-block">
+                <label class="field-label">Descripción</label>
+                <textarea class="field-input" id="diag_desc" rows="3" placeholder="Observaciones del médico..."></textarea>
+            </div>
+
+            <div class="form-block">
+                <label class="field-label">Receta / Indicaciones</label>
+                <textarea class="field-input" id="diag_receta" rows="2" placeholder="Medicamentos y dosis..."></textarea>
+            </div>
+        </div>
+
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="cerrarModal('modalDiag')">
+                Cancelar
+            </button>
+
+            <button class="btn btn-teal" onclick="guardarDiagnostico()">
+                💾 Guardar Diagnóstico
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL HISTORIAL -->
+<div class="modal-overlay" id="modalHistorial">
+    <div class="modal modal-large">
+        <div class="modal-header">
+            <span class="modal-title">📋 Historial del Paciente</span>
+            <button class="modal-close" onclick="cerrarModal('modalHistorial')">×</button>
+        </div>
+
+        <div class="modal-body" id="modalHistorialContent"></div>
+    </div>
+</div>
+
+<!-- LÓGICA PRINCIPAL DEL SISTEMA -->
+<script src="/assets/js/app.js"></script>
+
+</body>
+</html>
