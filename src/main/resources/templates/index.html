@@ -22,69 +22,177 @@
     <div class="login-bg-pattern"></div>
 
     <div class="login-card">
-        <div class="login-logo">
-            <div class="logo-icon">🏥</div>
-            <div class="logo-text">
-                <h1>SaludSF</h1>
-                <p>Puesto de Salud San Francisco · Huancayo</p>
+
+        <!-- PANEL IZQUIERDO -->
+        <div class="login-left">
+            <div class="login-brand">
+                <div class="login-brand-icon">✚</div>
+                <div>
+                    <h1>SaludSF</h1>
+                    <p>Puesto de Salud San Francisco · Huancayo</p>
+                </div>
+            </div>
+
+            <div class="login-left-content">
+                <h2>Sistema de Gestión de Turnos <span>y Citas Médicas</span></h2>
+                <p>
+                    Plataforma integral para organizar pacientes, citas médicas,
+                    disponibilidad de médicos y reportes de atención.
+                </p>
+
+                <div class="login-features">
+                    <div class="login-feature">
+                        <span>👥</span>
+                        <div>
+                            <b>Gestión de Pacientes</b>
+                            <small>Registro y administración completa</small>
+                        </div>
+                    </div>
+
+                    <div class="login-feature">
+                        <span>📅</span>
+                        <div>
+                            <b>Citas y Turnos</b>
+                            <small>Asignación y control de horarios</small>
+                        </div>
+                    </div>
+
+                    <div class="login-feature">
+                        <span>🔔</span>
+                        <div>
+                            <b>Notificaciones</b>
+                            <small>Recordatorios automáticos</small>
+                        </div>
+                    </div>
+
+                    <div class="login-feature">
+                        <span>📋</span>
+                        <div>
+                            <b>Historial Clínico</b>
+                            <small>Seguimiento de atenciones</small>
+                        </div>
+                    </div>
+
+                    <div class="login-feature">
+                        <span>📊</span>
+                        <div>
+                            <b>Reportes y Estadísticas</b>
+                            <small>Indicadores para la gestión</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="clinic-illustration">
+                <div class="clinic-building">
+                    <div class="building-sign">PUESTO DE SALUD<br>SAN FRANCISCO</div>
+                    <div class="building-cross">✚</div>
+                    <div class="building-windows">
+                        <span></span><span></span><span></span>
+                        <span></span><span></span><span></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="login-metrics">
+                <div>
+                    <b>128</b>
+                    <span>Pacientes</span>
+                </div>
+                <div>
+                    <b>18</b>
+                    <span>Citas hoy</span>
+                </div>
+                <div>
+                    <b>5</b>
+                    <span>Médicos</span>
+                </div>
+                <div>
+                    <b>24/7</b>
+                    <span>Sistema</span>
+                </div>
             </div>
         </div>
 
-        <p class="login-subtitle">
-            Sistema de Gestión de Turnos y Citas Médicas — HU-07
-        </p>
+        <!-- PANEL DERECHO -->
+        <div class="login-right">
+            <div class="login-secure-icon">🛡️</div>
 
-        <div class="form-group">
-            <label>Selecciona tu rol</label>
-
-            <div class="role-selector">
-                <div class="role-btn active" onclick="selectRole(this,'admin')" data-role="admin">
-                    <span>🛡️</span>
-                    Administrador
-                </div>
-
-                <div class="role-btn" onclick="selectRole(this,'staff')" data-role="staff">
-                    <span>📋</span>
-                    Administrativo
-                </div>
-
-                <div class="role-btn" onclick="selectRole(this,'doctor')" data-role="doctor">
-                    <span>👨‍⚕️</span>
-                    Médico
+            <div class="login-logo">
+                <div class="logo-icon">🏥</div>
+                <div class="logo-text">
+                    <h1>SaludSF</h1>
+                    <p>Puesto de Salud San Francisco · Huancayo</p>
                 </div>
             </div>
+
+            <p class="login-subtitle">
+                Sistema de Gestión de Turnos y Citas Médicas — HU-07
+            </p>
+
+            <div class="login-mini-line"></div>
+
+            <div class="form-group">
+                <label>Selecciona tu rol</label>
+
+                <div class="role-selector">
+                    <div class="role-btn active" onclick="selectRole(this,'admin')" data-role="admin">
+                        <span>🛡️</span>
+                        Administrador
+                    </div>
+
+                    <div class="role-btn" onclick="selectRole(this,'staff')" data-role="staff">
+                        <span>📋</span>
+                        Administrativo
+                    </div>
+
+                    <div class="role-btn" onclick="selectRole(this,'doctor')" data-role="doctor">
+                        <span>👨‍⚕️</span>
+                        Médico
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Usuario</label>
+                <input
+                        type="text"
+                        class="form-control"
+                        id="loginUser"
+                        placeholder="Ej: admin@saludsf.pe"
+                        value="admin@saludsf.pe"
+                />
+            </div>
+
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input
+                        type="password"
+                        class="form-control"
+                        id="loginPass"
+                        placeholder="••••••••"
+                        value="123456"
+                />
+            </div>
+
+            <div class="login-options">
+                <label>
+                    <input type="checkbox" checked />
+                    Recordar sesión
+                </label>
+                <a href="#">¿Olvidaste tu contraseña?</a>
+            </div>
+
+            <button class="btn-primary" onclick="doLogin()">
+                Ingresar al sistema →
+            </button>
+
+            <p class="login-hint">
+                Demo: use cualquier contraseña de 6+ caracteres.
+                Rol activo: <b id="hintRole">Administrador</b>
+                </p>
         </div>
 
-        <div class="form-group">
-            <label>Usuario</label>
-            <input
-                    type="text"
-                    class="form-control"
-                    id="loginUser"
-                    placeholder="Ej: admin@saludsf.pe"
-                    value="admin@saludsf.pe"
-            />
-        </div>
-
-        <div class="form-group">
-            <label>Contraseña</label>
-            <input
-                    type="password"
-                    class="form-control"
-                    id="loginPass"
-                    placeholder="••••••••"
-                    value="123456"
-            />
-        </div>
-
-        <button class="btn-primary" onclick="doLogin()">
-            Ingresar al sistema →
-        </button>
-
-        <p class="login-hint">
-            Demo: use cualquier contraseña de 6+ caracteres.
-            Rol activo: <b id="hintRole">Administrador</b>
-        </p>
     </div>
 </section>
 
@@ -230,7 +338,7 @@
                     </div>
                 </div>
 
-                <div class="card">
+                <div class="card activity-card">
                     <div class="card-header">
                         <span class="card-title">Actividad Reciente</span>
                     </div>
@@ -598,7 +706,7 @@
                 </div>
 
                 <!-- PANEL SEMANAL DE DISPONIBILIDAD -->
-                <div class="card">
+                <div class="card schedule-card">
                     <div class="card-header">
                         <span class="card-title">Panel Semanal de Disponibilidad</span>
 

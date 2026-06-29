@@ -58,15 +58,43 @@ function doLogin() {
 
     currentUser = user.split('@')[0];
 
-    document.getElementById('userName').textContent = currentUser;
-    document.getElementById('userInitial').textContent = currentUser[0].toUpperCase();
+    let pageToOpen = 'dashboard';
+    let userName = 'Administrador';
+    let userInitial = 'A';
+
+    if (currentRole === 'admin') {
+        pageToOpen = 'dashboard';
+        userName = 'Administrador';
+        userInitial = 'A';
+    }
+
+    if (currentRole === 'staff') {
+        pageToOpen = 'pacientes';
+        userName = 'Administrativo';
+        userInitial = 'P';
+    }
+
+    if (currentRole === 'doctor') {
+        pageToOpen = 'panel';
+        userName = 'Médico';
+        userInitial = 'M';
+    }
+
+    document.getElementById('userName').textContent = userName;
+    document.getElementById('userInitial').textContent = userInitial;
 
     document.getElementById('loginPage').classList.remove('active');
     document.getElementById('appMain').classList.add('active');
 
     initApp();
-}
 
+    const navItem = document.querySelector(`[onclick*="showPage('${pageToOpen}'"]`);
+    showPage(pageToOpen, navItem);
+
+    window.scrollTo(0, 0);
+
+    showToast('Bienvenido al sistema SaludSF - Rol: ' + userName, 'success');
+}
 function doLogout() {
     document.getElementById('appMain').classList.remove('active');
     document.getElementById('loginPage').classList.add('active');
