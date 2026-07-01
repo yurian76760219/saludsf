@@ -68,7 +68,7 @@ function doLogin() {
         userInitial = 'A';
     }
 
-    if (currentRole === 'staff') {
+    if (currentRole === 'staff') {  
         pageToOpen = 'pacientes';
         userName = 'Administrativo';
         userInitial = 'P';
