@@ -292,7 +292,7 @@
                     <div class="stat-card teal">
                         <div class="stat-number">47</div>
                         <div class="stat-label">Pacientes Registrados</div>
-                        <div class="stat-icon">👥</div>
+                        <div class="stat-icon"></div>
                     </div>
 
                     <div class="stat-card success">
@@ -1049,7 +1049,7 @@
                                 <label class="field-label">Rol</label>
                                 <select class="field-input" id="u_rol">
                                     <option value="">Seleccionar rol...</option>
-                                    <option value="Administrador">🛡️ Administrador</option>
+                                    <option value="Administrador">🛡 Administrador</option>
                                     <option value="Personal Administrativo">📋 Personal Administrativo</option>
                                     <option value="Médico">👨‍⚕️ Médico</option>
                                 </select>
@@ -1297,15 +1297,42 @@
     </div>
 </div>
 
-<!-- MODAL HISTORIAL -->
+<<!-- MODAL HISTORIAL CLÍNICO PROFESIONAL -->
 <div class="modal-overlay" id="modalHistorial">
-    <div class="modal modal-large">
-        <div class="modal-header">
-            <span class="modal-title">📋 Historial del Paciente</span>
+    <div class="modal modal-large modal-historial-clinico">
+
+        <div class="modal-header historial-header">
+            <div>
+                <span class="modal-title">📋 Historia Clínica del Paciente</span>
+                <p class="historial-subtitle">
+                    Registro clínico básico, atenciones previas, diagnóstico, tratamiento y observaciones
+                </p>
+            </div>
+
             <button class="modal-close" onclick="cerrarModal('modalHistorial')">×</button>
         </div>
 
-        <div class="modal-body" id="modalHistorialContent"></div>
+        <div class="modal-body historial-body" id="modalHistorialContent">
+            <div class="historial-empty-state">
+                <div class="historial-empty-icon">🩺</div>
+                <h3>Seleccione un paciente para visualizar su historia clínica</h3>
+                <p>
+                    Aquí se mostrarán los datos personales, antecedentes, signos vitales,
+                    diagnósticos, tratamientos y atenciones registradas.
+                </p>
+            </div>
+        </div>
+
+        <div class="modal-footer historial-footer">
+            <button class="btn btn-outline" onclick="window.print()">
+                🖨️ Imprimir
+            </button>
+
+            <button class="btn btn-outline" onclick="cerrarModal('modalHistorial')">
+                Cerrar
+            </button>
+        </div>
+
     </div>
 </div>
 

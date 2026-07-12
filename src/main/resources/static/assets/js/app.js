@@ -21,7 +21,7 @@ const panelPacientes = [
     {hora:'11:30',paciente:'Felipe Torres Arce',motivo:'Fiebre',estado:'Pendiente',inicio:'',fin:''},
 ];
 
-let notificaciones = [];
+let notificaciones = JSON.parse(localStorage.getItem('notificaciones_saludsf')) || [];
 
 let historialClinico = [];
 
@@ -381,23 +381,102 @@ async function verHistorialModal(id) {
     const contenedor = document.getElementById("modalHistorialContent");
 
     contenedor.innerHTML = `
-    <div style="margin-bottom:16px;padding:14px;background:var(--teal-light);border-radius:10px">
-      <b>${p.nombre}</b> · DNI: ${p.dni} · Tel: ${p.tel || "No registrado"}
+
+<div class="historia-documento">
+
+    <div class="historia-titulo">
+        <h2>🏥 SaludSF</h2>
+        <h3>Historia Clínica Médica</h3>
+        <p>Puesto de Salud San Francisco</p>
     </div>
 
-    ${
+
+    <div class="historia-seccion">
+        <h3>👤 Datos de Identificación del Paciente</h3>
+
+        <div class="historia-grid">
+
+            <div>
+                <b>Nombre:</b><br>
+                ${p.nombre}
+            </div>
+
+            <div>
+                <b>DNI:</b><br>
+                ${p.dni}
+            </div>
+
+            <div>
+                <b>Teléfono:</b><br>
+                ${p.tel || "No registrado"}
+            </div>
+
+        </div>
+    </div>
+
+
+    <div class="historia-seccion">
+
+        <h3>🩺 Atenciones Médicas</h3>
+
+        ${
         hist.length === 0
-            ? `<div class="alert alert-error">Este paciente todavía no tiene historial clínico registrado.</div>`
-            : hist.map(h => `
-          <div class="card" style="margin-bottom:12px">
-            <b>${h.fecha}</b> · ${h.medico}<br>
-            <b>Motivo:</b> ${h.motivo}<br>
-            <b>Diagnóstico:</b> ${h.diagnostico}<br>
-            <b>Receta:</b> ${h.receta}
-          </div>
-        `).join("")
+
+            ?
+            `<div class="alert alert-error">
+                Este paciente todavía no tiene historial clínico registrado.
+            </div>`
+
+            :
+
+            hist.map(h => `
+
+            <div class="atencion-clinica">
+
+                <div class="fecha-clinica">
+                    📅 ${h.fecha}
+                </div>
+
+                <p>
+                    <b>Médico:</b> ${h.medico}
+                </p>
+
+                <p>
+                    <b>Motivo de consulta:</b><br>
+                    ${h.motivo}
+                </p>
+
+                <p>
+                    <b>Diagnóstico:</b><br>
+                    ${h.diagnostico}
+                </p>
+
+                <p>
+                    <b>Tratamiento / Receta:</b><br>
+                    ${h.receta || "No registrado"}
+                </p>
+
+            </div>
+
+            `).join("")
     }
-  `;
+
+    </div>
+
+
+    <div class="firma-medica">
+
+        ___________________________
+
+        <br>
+        Firma del médico
+
+    </div>
+
+
+</div>
+
+`;
 
     document.getElementById("modalHistorial").classList.add("open");
 }
@@ -548,6 +627,43 @@ async function registrarCita() {
         showAlert("alertCita", "error", "⚠️ Completa paciente, médico, fecha y hora.");
         return;
     }
+    const diaCita = obtenerDiaDeFecha(fecha);
+
+    const configuraciones = obtenerConfiguracionHorarios();
+
+    const configDia = configuraciones.find(c =>
+        c.medico === med &&
+        c.dia === diaCita
+    );
+
+    const turno = configDia ? configDia.turno : "completo";
+
+    if (!turnoPermiteHora(turno, hora)) {
+        showAlert(
+            "alertCita",
+            "error",
+            `⚠ El médico no atiende el día ${diaCita} a las ${hora}. Selecciona otro horario.`
+        );
+        return;
+    }
+
+    if (existeBloqueoManual(med, diaCita, hora)) {
+        showAlert(
+            "alertCita",
+            "error",
+            `⚠ Este horario está bloqueado para ${med}. No se puede asignar la cita.`
+        );
+        return;
+    }
+
+    if (existeCitaEnHorario(med, diaCita, hora)) {
+        showAlert(
+            "alertCita",
+            "error",
+            `⚠ Este horario ya está ocupado para ${med}. Selecciona otra hora.`
+        );
+        return;
+    }
 
     const existeCruce = citas.find(c =>
         c.medico === med &&
@@ -575,6 +691,8 @@ async function registrarCita() {
         const citaGuardada = await crearCitaDB(nuevaCita);
 
         await cargarCitas();
+        await renderSchedule();
+
 
         renderComprobante(citaGuardada);
 
@@ -584,11 +702,16 @@ async function registrarCita() {
             `✅ Cita registrada: <b>${formatearCodigoCita(citaGuardada.id)}</b>`
         );
 
-        showToast("Cita asignada correctamente", "success");
+        showToast(
+            "Cita asignada correctamente",
+            "success"
+        );
+
+        await renderSchedule();
 
         const motivoInput = document.getElementById("c_motivo");
-        if (motivoInput) motivoInput.value = "";
 
+        if (motivoInput) motivoInput.value = '';
     } catch (error) {
         console.error(error);
         showAlert("alertCita", "error", "⚠️ " + error.message);
@@ -829,85 +952,160 @@ async function populateNotifSelect() {
     }
 }
 
-async function enviarNotificacion() {
-    const pac = document.getElementById('n_paciente').value;
-    const tipo = document.getElementById('n_tipo').value;
-    const canal = document.getElementById('n_whatsapp').checked ? 'WhatsApp' : 'SMS';
+ async function enviarNotificacion() {
+    const pacienteSelect = document.getElementById('n_paciente');
+    const tipoSelect = document.getElementById('n_tipo');
+    const whatsappCheck = document.getElementById('n_whatsapp');
+    const smsCheck = document.getElementById('n_sms');
+
+    const pac = pacienteSelect.value;
+    const tipo = tipoSelect.value;
 
     if (!pac) {
         showToast('Selecciona un paciente', 'error');
         return;
     }
 
-    const pacienteEncontrado = pacientes.find(p => p.nombre === pac);
+    if (!whatsappCheck.checked && !smsCheck.checked) {
+        showToast('Selecciona al menos un canal', 'error');
+        return;
+    }
+
+    const opcionSeleccionada = pacienteSelect.options[pacienteSelect.selectedIndex];
+    const nombrePaciente = opcionSeleccionada.textContent.trim();
+
+    const pacienteEncontrado = pacientes.find(p =>
+        p.nombre === pac ||
+        p.nombre === nombrePaciente ||
+        p.nombres === pac ||
+        p.nombres === nombrePaciente ||
+        `${p.nombres || ''} ${p.apellidos || ''}`.trim() === nombrePaciente
+    );
+
+    let telefonoPaciente =
+        opcionSeleccionada.getAttribute('data-telefono') ||
+        opcionSeleccionada.getAttribute('data-tel') ||
+        (pacienteEncontrado ? pacienteEncontrado.tel : '') ||
+        (pacienteEncontrado ? pacienteEncontrado.telefono : '') ||
+        '';
+
+    telefonoPaciente = String(telefonoPaciente).replace(/\D/g, '');
+
+    if (telefonoPaciente.length === 9) {
+        telefonoPaciente = '51' + telefonoPaciente;
+    }
+
+    if (whatsappCheck.checked && !telefonoPaciente) {
+        showToast('El paciente no tiene teléfono registrado', 'error');
+        return;
+    }
+
+    let mensaje = '';
+
+    if (tipo === 'recordatorio') {
+        mensaje = `Hola ${nombrePaciente}, le recordamos que tiene una cita médica programada en el Puesto de Salud San Francisco. Por favor asistir puntualmente.`;
+    } else if (tipo === 'confirmacion') {
+        mensaje = `Hola ${nombrePaciente}, desde el Puesto de Salud San Francisco solicitamos confirmar su asistencia a la cita médica programada.`;
+    } else if (tipo === 'cancelacion') {
+        mensaje = `Hola ${nombrePaciente}, le informamos que su cita médica ha sido cancelada. Puede comunicarse con el Puesto de Salud San Francisco para reprogramarla.`;
+    } else {
+        mensaje = `Hola ${nombrePaciente}, tiene una notificación del Puesto de Salud San Francisco.`;
+    }
+
+    const canal = whatsappCheck.checked ? 'WhatsApp' : 'SMS';
 
     const nuevaNotificacion = {
         tipo: tipo,
-        paciente: pac,
-        tel: pacienteEncontrado ? pacienteEncontrado.tel : '9XXXXXXXX',
-        fecha: new Date().toLocaleDateString('es-PE'),
-        hora: '—',
-        estado: 'Enviada',
+        paciente: nombrePaciente,
+        tel: telefonoPaciente || 'Sin teléfono',
         canal: canal,
-        enviado: new Date().toLocaleTimeString('es-PE', {
-            hour: '2-digit',
-            minute: '2-digit'
-        })
+        mensaje: mensaje,
+        fecha: new Date().toLocaleString('es-PE'),
+        estado: 'Enviada'
     };
 
-    try {
-        await crearNotificacionDB(nuevaNotificacion);
+     try {
+         const notificacionGuardada = await crearNotificacionDB({
+             tipo: tipo,
+             paciente: nombrePaciente,
+             tel: telefonoPaciente || 'Sin teléfono',
+             canal: canal,
+             mensaje: mensaje,
+             enviado: new Date().toLocaleTimeString('es-PE', {
+                 hour: '2-digit',
+                 minute: '2-digit'
+             }),
+             estado: 'Enviada'
+         });
 
-        await cargarNotificaciones();
+         notificaciones.unshift(notificacionGuardada);
+         localStorage.setItem('notificaciones_saludsf', JSON.stringify(notificaciones));
 
-        showToast(`Notificación enviada a ${pac}`, 'success');
+         if (typeof renderNotifList === 'function') {
+             renderNotifList();
+         }
 
-    } catch (error) {
-        console.error(error);
-        showToast("Error al enviar notificación: " + error.message, "error");
+         showToast('Notificación guardada en Neon/PostgreSQL', 'success');
+
+     } catch (error) {
+         console.error(error);
+
+         notificaciones.unshift(nuevaNotificacion);
+         localStorage.setItem('notificaciones_saludsf', JSON.stringify(notificaciones));
+
+         if (typeof renderNotifList === 'function') {
+             renderNotifList();
+         }
+
+         showToast('No se guardó en Neon, pero quedó guardada localmente', 'error');
+     }
+
+    if (typeof actualizarStatsNotif === 'function') {
+        actualizarStatsNotif();
     }
-}
+
+     if (whatsappCheck.checked) {
+         const urlWhatsapp = `https://wa.me/${telefonoPaciente}?text=${encodeURIComponent(mensaje)}`;
+         window.open(urlWhatsapp, '_blank');
+         showToast('WhatsApp abierto con el mensaje preparado', 'success');
+     }
+
+     if (smsCheck.checked) {
+         showToast('SMS aún no implementado. Por ahora se usa WhatsApp.', 'error');
+     }
+ }
+
 
 function renderNotifList() {
     const list = document.getElementById('listNotifs');
+
     if (!list) return;
 
     if (!notificaciones || notificaciones.length === 0) {
         list.innerHTML = `
-            <div style="text-align:center; padding:18px; color:var(--muted);">
+            <div style="padding: 16px; text-align: center; color: #6b7280;">
                 Todavía no hay notificaciones enviadas.
             </div>
         `;
         return;
     }
 
-    const estados = {
-        Confirmada: '✅',
-        Cancelada: '❌',
-        'Sin respuesta': '⏳',
-        Enviada: '📤'
-    };
-
-    const colores = {
-        Confirmada: 'badge-success',
-        Cancelada: 'badge-danger',
-        'Sin respuesta': 'badge-warn',
-        Enviada: 'badge-info'
-    };
-
     list.innerHTML = notificaciones.map(n => `
-        <div class="notif-item ${n.estado === 'Sin respuesta' ? 'unread' : ''}">
-            <div class="notif-icon">${estados[n.estado] || '🔔'}</div>
-
-            <div style="flex:1">
-                <div class="notif-msg">
-                    ${n.paciente} · ${n.canal}
-                    <span class="badge ${colores[n.estado] || 'badge-muted'}">${n.estado}</span>
+        <div class="notif-item" style="padding: 14px; border-bottom: 1px solid #e5e7eb;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                <div>
+                    <strong>${n.paciente}</strong>
+                    <br>
+                    <small>${n.canal} · ${n.tipo}</small>
+                    <br>
+                    <small>Tel: ${n.tel}</small>
+                    <br>
+                    <small>${n.fecha}</small>
                 </div>
 
-                <div class="notif-meta">
-                    ${n.tipo} · ${n.fecha} ${n.hora} · enviado: ${n.enviado}
-                </div>
+                <span style="background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 999px; font-size: 12px;">
+                    ${n.estado}
+                </span>
             </div>
         </div>
     `).join('');
@@ -1059,10 +1257,14 @@ function turnoPermiteHora(turno, hora) {
 }
 
 function existeCitaEnHorario(medico, dia, hora) {
+
+    console.log("BUSCANDO CITA:", medico, dia, hora);
+    console.log("CITAS ACTUALES:", citas);
+
     return citas.some(cita =>
-        cita.medico === medico &&
+        String(cita.medico).trim() === String(medico).trim() &&
         obtenerDiaDeFecha(cita.fecha) === dia &&
-        cita.hora === hora &&
+        String(cita.hora).substring(0,5) === String(hora).substring(0,5) &&
         cita.estado !== "Cancelada"
     );
 }
@@ -1078,10 +1280,7 @@ function existeBloqueoManual(medico, dia, hora) {
 async function cargarDisponibilidadDB() {
     horariosMedicos = await listarHorariosMedicosDB();
     bloqueosHorarios = await listarBloqueosHorariosDB();
-
-    if (!citas || citas.length === 0) {
-        citas = await listarCitasDB();
-    }
+    citas = await listarCitasDB();
 }
 
 async function renderSchedule() {
@@ -1095,8 +1294,10 @@ async function renderSchedule() {
         showToast("Error al cargar disponibilidad: " + error.message, "error");
     }
 
-    const medicoSeleccionado = document.getElementById("h_medico")?.value || "";
-
+    const medicoSeleccionado =
+        document.getElementById("d_medico")?.value ||
+        document.getElementById("h_medico")?.value ||
+        "";
     const dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
     const horas = [
         "08:00", "08:30", "09:00", "09:30",
@@ -1151,7 +1352,7 @@ async function renderSchedule() {
                 <div 
                     class="sg-slot ${clase}" 
                     data-bloqueo="${tipoBloqueo}"
-                    onclick="clickSlot(this, '${hora}', '${dia}')">
+                    title="${texto} - ${dia} ${hora}">                    
                     ${texto}
                 </div>
             `;
@@ -1338,8 +1539,11 @@ async function buscarHistorial() {
     }
 
     div.innerHTML = encontrados.map(p => {
-        let hist = historialClinico.filter(h =>
-            Number(h.pacienteId) === Number(p.id)
+            console.log(p);
+
+            let hist = historialClinico.filter(h =>
+                Number(h.pacienteId) === Number(p.id)
+
         );
 
         if (diagFiltro) {
@@ -2484,4 +2688,572 @@ async function eliminarMedicoDB(id) {
     }
 
     return true;
+}
+/* =========================================================
+   HISTORIAL CLÍNICO PROFESIONAL - SALUDSF
+   Pegar al final de app.js
+========================================================= */
+
+function obtenerNombreCompletoPaciente(paciente) {
+    if (!paciente) return 'Paciente no identificado';
+
+    const nombres = paciente.nombres || paciente.nombre || '';
+    const apellidos = paciente.apellidos || paciente.apellido || '';
+
+    const completo = `${nombres} ${apellidos}`.trim();
+
+    return completo || paciente.paciente || 'Paciente no identificado';
+}
+
+function obtenerCampoPaciente(paciente, campos, valorDefault = 'No registrado') {
+    if (!paciente) return valorDefault;
+
+    for (const campo of campos) {
+        if (paciente[campo] !== undefined && paciente[campo] !== null && String(paciente[campo]).trim() !== '') {
+            return paciente[campo];
+        }
+    }
+
+    return valorDefault;
+}
+
+function calcularEdadSaludSF(fechaNacimiento) {
+    if (!fechaNacimiento) return 'No registrada';
+
+    const fecha = new Date(fechaNacimiento);
+    if (isNaN(fecha.getTime())) return 'No registrada';
+
+    const hoy = new Date();
+    let edad = hoy.getFullYear() - fecha.getFullYear();
+    const mes = hoy.getMonth() - fecha.getMonth();
+
+    if (mes < 0 || (mes === 0 && hoy.getDate() < fecha.getDate())) {
+        edad--;
+    }
+
+    return `${edad} años`;
+}
+
+function buscarPacienteParaHistorial(valor) {
+    if (!valor || typeof pacientes === 'undefined') return null;
+
+    const busqueda = String(valor).trim().toLowerCase();
+
+    return pacientes.find(p => {
+        const nombreCompleto = obtenerNombreCompletoPaciente(p).toLowerCase();
+        const dni = String(obtenerCampoPaciente(p, ['dni', 'documento'], '')).toLowerCase();
+        const codigo = String(obtenerCampoPaciente(p, ['codigo', 'id'], '')).toLowerCase();
+        const telefono = String(obtenerCampoPaciente(p, ['tel', 'telefono', 'celular'], '')).toLowerCase();
+
+        return nombreCompleto.includes(busqueda) ||
+            dni === busqueda ||
+            codigo === busqueda ||
+            telefono === busqueda;
+    }) || null;
+}
+
+async function obtenerHistorialDePaciente(paciente) {
+
+    if (!paciente || !paciente.id) {
+        return [];
+    }
+
+    try {
+
+        const respuesta = await fetch(
+            "http://localhost:8080/api/historial/paciente/" + paciente.id
+        );
+
+
+        if (!respuesta.ok) {
+            console.error("Error obteniendo historial");
+            return [];
+        }
+
+
+        const historiales = await respuesta.json();
+
+
+        return historiales;
+
+
+    } catch (error) {
+
+        console.error(
+            "Error cargando historial clínico:",
+            error
+        );
+
+        return [];
+
+    }
+}
+
+
+function obtenerUltimoRegistro(historiales) {
+    if (!historiales || historiales.length === 0) return null;
+
+    return [...historiales].sort((a, b) => {
+        const fechaA = new Date(a.fecha || a.createdAt || a.created_at || a.fechaAtencion || 0);
+        const fechaB = new Date(b.fecha || b.createdAt || b.created_at || b.fechaAtencion || 0);
+        return fechaB - fechaA;
+    })[0];
+}
+
+function formatearValorClinico(valor, defecto = 'No registrado') {
+    if (valor === undefined || valor === null || String(valor).trim() === '') {
+        return defecto;
+    }
+
+    return valor;
+}
+
+async function abrirModalHistorialProfesional(paciente) {
+    const modal = document.getElementById('modalHistorial');
+    const content = document.getElementById('modalHistorialContent');
+
+    if (!modal || !content) return;
+
+    const nombre = obtenerNombreCompletoPaciente(paciente);
+    const dni = obtenerCampoPaciente(paciente, ['dni', 'documento']);
+    const telefono = obtenerCampoPaciente(paciente, ['tel', 'telefono', 'celular']);
+    const sexo = obtenerCampoPaciente(paciente, ['sexo', 'genero']);
+    const fechaNacimiento = obtenerCampoPaciente(paciente, ['fecha_nac', 'fechaNacimiento', 'fecha', 'nacimiento'], '');
+    const edad = calcularEdadSaludSF(fechaNacimiento);
+    const direccion = obtenerCampoPaciente(paciente, ['direccion', 'dir'], 'No registrada');
+    const estado = obtenerCampoPaciente(paciente, ['estado'], 'Activo');
+
+    const historiales = await obtenerHistorialDePaciente(paciente);
+
+    const ultimo = obtenerUltimoRegistro(historiales);
+
+    const alergias = formatearValorClinico(
+        paciente.alergias || paciente.alergia || (ultimo ? ultimo.alergias : ''),
+        'Sin alergias registradas'
+    );
+
+    const antecedentes = formatearValorClinico(
+        paciente.antecedentes || (ultimo ? ultimo.antecedentes : ''),
+        'Sin antecedentes registrados'
+    );
+
+    const medicamentos = formatearValorClinico(
+        paciente.medicamentos || paciente.medicacion || (ultimo ? ultimo.medicamentos : ''),
+        'Sin medicación registrada'
+    );
+
+    const grupoSanguineo = formatearValorClinico(
+        paciente.grupoSanguineo || paciente.grupo_sanguineo || (ultimo ? ultimo.grupoSanguineo : ''),
+        'No registrado'
+    );
+
+    const ultimoMotivo = ultimo
+        ? formatearValorClinico(
+            ultimo.motivoConsulta || ultimo.motivo || ultimo.descripcion,
+            'Consulta médica'
+        )
+        : 'Sin atenciones';
+    const ultimoDiagnostico = ultimo ? formatearValorClinico(ultimo.diagnostico || ultimo.codigoDiagnostico || ultimo.diag, 'Sin diagnóstico') : 'No registrado';
+    const ultimoTratamiento = ultimo ? formatearValorClinico(ultimo.tratamiento || ultimo.receta || ultimo.indicaciones, 'Sin tratamiento') : 'No registrado';
+    const ultimoMedico = ultimo ? formatearValorClinico(ultimo.medico || ultimo.doctor || ultimo.medicoNombre, 'No asignado') : 'No asignado';
+    const ultimaFecha = ultimo ? formatearValorClinico(ultimo.fecha || ultimo.fechaAtencion || ultimo.createdAt || ultimo.created_at, 'Sin fecha') : 'Sin fecha';
+
+    const timeline = historiales.length > 0
+        ? historiales.map(h => {
+            const fecha = formatearValorClinico(h.fecha || h.fechaAtencion || h.createdAt || h.created_at, 'Sin fecha');
+            const medico = formatearValorClinico(h.medico || h.doctor || h.medicoNombre, 'Médico no asignado');
+            const ultimoMotivo = ultimo ? formatearValorClinico(
+                ultimo.motivoConsulta,
+                'Consulta médica'
+            ) : 'Sin atenciones';
+            const diagnostico = formatearValorClinico(h.diagnostico || h.codigoDiagnostico || h.diag, 'Sin diagnóstico registrado');
+
+            const tratamiento = formatearValorClinico(
+                h.tratamiento || h.receta || h.indicaciones || h.observaciones,
+                'Sin tratamiento registrado'
+            );
+            return `
+                <div class="historial-timeline-item">
+                    <div class="historial-timeline-head">
+                        <span class="historial-timeline-date">📅 ${fecha}</span>
+                        <span class="historial-timeline-doctor">🩺 ${medico}</span>
+                    </div>
+<div class="historial-timeline-title">${h.motivo || 'Sin motivo registrado'}</div>
+                        <div class="historial-timeline-text">
+                            <b>Diagnóstico:</b> ${diagnostico}<br>
+                            <b>Tratamiento / indicaciones:</b> ${tratamiento}<br>
+                            <b>Observaciones:</b> ${h.observaciones || 'Sin observaciones'}
+                        </div>
+                </div>
+            `;
+        }).join('')
+        : `
+            <div class="historial-no-record">
+                Este paciente todavía no tiene atenciones clínicas registradas.
+                Puede registrar un diagnóstico desde el Panel Médico para completar su historia clínica.
+            </div>
+        `;
+
+    content.innerHTML = `
+<div class="historia-clinica">
+
+    <div class="hc-header">
+        <h2>📋 Historia Clínica Médica</h2>
+        <p>Registro clínico del paciente</p>
+    </div>
+
+    <div class="hc-paciente">
+        <h3>👤 Datos del Paciente</h3>
+
+        <div class="hc-grid">
+            <div><b>Nombre:</b> ${nombre}</div>
+            <div><b>DNI:</b> ${dni}</div>
+            <div><b>Edad:</b> ${edad}</div>
+            <div><b>Sexo:</b> ${sexo}</div>
+            <div><b>Teléfono:</b> ${telefono}</div>
+            <div><b>Dirección:</b> ${direccion}</div>
+        </div>
+    </div>
+
+
+    <div class="hc-section">
+        <h3>🧬 Antecedentes</h3>
+
+        <div class="hc-box">
+            <b>Antecedentes familiares:</b>
+            No registrados
+        </div>
+
+        <div class="hc-box">
+            <b>Alergias:</b>
+            No registradas
+        </div>
+
+        <div class="hc-box">
+            <b>Antecedentes personales:</b>
+            No registrados
+        </div>
+    </div>
+
+
+    <div class="hc-section">
+        <h3>🩺 Atenciones Médicas</h3>
+
+        ${
+        historiales.length === 0
+            ? `
+            <div class="hc-empty">
+                No existen atenciones registradas.
+            </div>
+            `
+            :
+            historiales.map(h => `
+                <div class="hc-consulta">
+
+                    <div class="hc-fecha">
+                        📅 ${h.fecha}
+                    </div>
+
+                    <p><b>Médico:</b> ${h.medico}</p>
+
+                    <p><b>Motivo:</b> ${h.motivo}</p>
+
+                    <p><b>Diagnóstico:</b> ${h.diagnostico}</p>
+
+                    <p><b>Tratamiento:</b> ${h.receta}</p>
+
+                </div>
+            `).join("")
+    }
+
+    </div>
+
+
+    <div class="hc-footer">
+        Documento generado por SaludSF
+    </div>
+
+</div>
+`;
+    modal.classList.add('open');
+    modal.classList.add('active');
+}
+
+async function buscarHistorial() {
+
+    const inputBuscar = document.getElementById('h_buscar');
+    const result = document.getElementById('historialResult');
+
+    if (!inputBuscar || !result) return;
+
+
+    const termino = inputBuscar.value.trim().toLowerCase();
+
+
+    if (!termino) {
+
+        result.innerHTML = `
+            <div class="alert alert-warning" style="margin-top:14px;">
+                Ingrese DNI o nombre del paciente.
+            </div>
+        `;
+
+        return;
+    }
+
+
+    try {
+
+        const respuesta = await fetch(
+            "http://localhost:8080/api/pacientes"
+        );
+
+
+        if (!respuesta.ok) {
+            throw new Error("Error obteniendo pacientes");
+        }
+
+
+        const pacientesApi = await respuesta.json();
+
+
+        const encontrados = pacientesApi.filter(p => {
+
+
+            const nombre = obtenerNombreCompletoPaciente(p)
+                .toLowerCase();
+
+
+            const dni = String(
+                obtenerCampoPaciente(
+                    p,
+                    ['dni','documento'],
+                    ''
+                )
+            ).toLowerCase();
+
+
+
+            return nombre.includes(termino)
+                || dni.includes(termino);
+
+
+        });
+
+
+
+        if (encontrados.length === 0) {
+
+            result.innerHTML = `
+                <div class="alert alert-danger" style="margin-top:14px;">
+                    No se encontraron pacientes.
+                </div>
+            `;
+
+            return;
+
+        }
+
+
+
+        result.innerHTML = encontrados.map(p => {
+
+
+            const nombre = obtenerNombreCompletoPaciente(p);
+
+            const dni = obtenerCampoPaciente(
+                p,
+                ['dni','documento'],
+                ''
+            );
+
+
+            const telefono = obtenerCampoPaciente(
+                p,
+                ['tel','telefono','celular'],
+                ''
+            );
+
+
+            const sexo = obtenerCampoPaciente(
+                p,
+                ['sexo','genero'],
+                ''
+            );
+
+
+            return `
+
+            <div class="historial-result-card">
+
+                <div>
+
+                    <h4>
+                        👤 ${nombre}
+                    </h4>
+
+
+                    <p>
+                        DNI: ${dni}
+                        · Tel: ${telefono}
+                        · Sexo: ${sexo}
+                    </p>
+
+
+                </div>
+
+
+                <button 
+            class="btn btn-teal btn-sm"
+onclick="verHistorialPaciente('${p.id}')">
+
+    📋 Ver historial
+                </button>
+
+
+            </div>
+
+            `;
+
+
+        }).join('');
+
+
+
+    } catch(error) {
+
+
+        console.error(error);
+
+
+        result.innerHTML = `
+
+            <div class="alert alert-danger">
+
+                Error conectando con el servidor.
+
+            </div>
+
+        `;
+
+    }
+
+}
+
+
+
+
+
+async function verHistorialPaciente(valor) {
+
+    try {
+
+        const respuesta = await fetch(
+            "http://localhost:8080/api/pacientes"
+        );
+
+
+        const pacientesApi = await respuesta.json();
+
+
+        const buscado = String(valor)
+            .trim()
+            .toLowerCase();
+
+
+
+        const paciente = pacientesApi.find(p => {
+
+
+            const id = String(
+                p.id || ''
+            ).trim().toLowerCase();
+
+
+            const dni = String(
+                p.dni || p.documento || ''
+            ).trim().toLowerCase();
+
+
+            const nombre = obtenerNombreCompletoPaciente(p)
+                .trim()
+                .toLowerCase();
+
+
+
+            return id === buscado ||
+                dni === buscado ||
+                nombre.includes(buscado);
+
+
+        });
+
+
+
+        if (!paciente) {
+
+            console.log("Valor recibido:", valor);
+            console.log("Pacientes:", pacientesApi);
+
+
+            showToast(
+                "No se encontró el paciente",
+                "error"
+            );
+
+            return;
+        }
+
+
+
+        abrirModalHistorialProfesional(paciente);
+
+
+
+    } catch(error) {
+
+
+        console.error(error);
+
+
+        showToast(
+            "Error cargando pacientes",
+            "error"
+        );
+
+    }
+
+}
+
+/* Compatibilidad con botones antiguos */
+
+function verHistorial(valor){
+
+    verHistorialPaciente(valor);
+
+}
+
+
+function abrirHistorial(valor){
+
+    verHistorialPaciente(valor);
+
+}
+
+
+function abrirHistorialPaciente(valor){
+
+    verHistorialPaciente(valor);
+
+}
+
+
+
+
+async function verHistorialModal(id){
+
+
+    await verHistorialPaciente(id);
+
+
 }

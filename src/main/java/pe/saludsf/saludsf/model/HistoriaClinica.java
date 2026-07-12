@@ -4,86 +4,103 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "historial_clinico")
-public class HistorialClinico {
+public class HistoriaClinica {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "paciente_id", nullable = false)
+
+    @Column(name = "paciente_id")
     private Long pacienteId;
 
-    @Column(nullable = false, length = 20)
+
     private String fecha;
 
-    @Column(nullable = false, length = 150)
-    private String medico;
 
-    @Column(nullable = false, length = 200)
-    private String motivo;
+    @Column(name = "motivo")
+    private String motivoConsulta;
 
-    @Column(nullable = false, length = 200)
+
+    private String observaciones;
+
+
     private String diagnostico;
 
-    @Column(length = 300)
-    private String receta;
 
-    public HistorialClinico() {
+    private String medico;
+
+
+    public HistoriaClinica() {
     }
+
 
     public Long getId() {
         return id;
     }
 
+
     public Long getPacienteId() {
         return pacienteId;
     }
+
 
     public String getFecha() {
         return fecha;
     }
 
-    public String getMedico() {
-        return medico;
+
+    public String getMotivoConsulta() {
+        return motivoConsulta;
     }
 
-    public String getMotivo() {
-        return motivo;
+
+    public String getObservaciones() {
+        return observaciones;
     }
+
 
     public String getDiagnostico() {
         return diagnostico;
     }
 
-    public String getReceta() {
-        return receta;
+
+    public String getMedico() {
+        return medico;
     }
+
 
     public void setId(Long id) {
         this.id = id;
     }
 
+
     public void setPacienteId(Long pacienteId) {
         this.pacienteId = pacienteId;
     }
+
 
     public void setFecha(String fecha) {
         this.fecha = fecha;
     }
 
-    public void setMedico(String medico) {
-        this.medico = medico;
+
+    public void setMotivoConsulta(String motivoConsulta) {
+        this.motivoConsulta = motivoConsulta;
     }
 
-    public void setMotivo(String motivo) {
-        this.motivo = motivo;
+
+    public void setObservaciones(String observaciones) {
+        this.observaciones = observaciones;
     }
+
 
     public void setDiagnostico(String diagnostico) {
         this.diagnostico = diagnostico;
     }
 
-    public void setReceta(String receta) {
-        this.receta = receta;
+
+    public void setMedico(String medico) {
+        this.medico = medico;
     }
 }
