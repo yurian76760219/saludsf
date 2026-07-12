@@ -2761,9 +2761,8 @@ async function obtenerHistorialDePaciente(paciente) {
     try {
 
         const respuesta = await fetch(
-            "http://localhost:8080/api/historial/paciente/" + paciente.id
+            "/api/historial/paciente/" + paciente.id
         );
-
 
         if (!respuesta.ok) {
             console.error("Error obteniendo historial");
@@ -3005,7 +3004,7 @@ async function buscarHistorial() {
     try {
 
         const respuesta = await fetch(
-            "http://localhost:8080/api/pacientes"
+            "/api/pacientes"
         );
 
 
@@ -3149,7 +3148,7 @@ async function verHistorialPaciente(valor) {
     try {
 
         const respuesta = await fetch(
-            "http://localhost:8080/api/pacientes"
+            "/api/pacientes"
         );
 
 
